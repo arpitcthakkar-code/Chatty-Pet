@@ -1,0 +1,16 @@
+# Data and model artifacts (large, re-downloadable)
+data/raw/
+data/processed/
+data/downloads/
+models/*
+!models/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.DS_Store

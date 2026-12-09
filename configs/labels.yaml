@@ -1,0 +1,42 @@
+# Label taxonomy for the ChattyPet models (dogs + cats, v1).
+#
+# Each clip in the manifest carries three label levels:
+#   animal      -> Model 1a: who is making the sound (dog / cat / other)
+#   sound_type  -> Model 1b: what kind of sound it is ("unknown" when the source dataset doesn't say)
+#   context     -> Model 2:  the situation / likely emotion ("unknown" when not labeled)
+#
+# Only some datasets provide the finer labels. Training scripts filter out "unknown"
+# for the level they are learning.
+
+animals: [dog, cat, other]
+
+sound_types:
+  dog: [dog_bark, dog_whine, dog_growl, dog_howl, dog_vocal]   # dog_vocal = dog sound, type not labeled
+  cat: [cat_meow, cat_purr, cat_hiss, cat_vocal]               # cat_vocal = cat sound, type not labeled
+  other: [background]
+
+# Model 2: situation / emotional context.
+# CatMeows (Ludovico et al., 2021) records meows in three situations; codes are the
+# first letter of each filename.
+contexts:
+  cat:
+    food:
+      source_code: F
+      display: "Food time"
+      mood_hint: "hungry / anticipating"
+    brushing:
+      source_code: B
+      display: "Being brushed / handled"
+      mood_hint: "attention / mild discomfort"
+    isolation:
+      source_code: I
+      display: "Alone in an unfamiliar place"
+      mood_hint: "lonely / unsure"
+  dog: {}   # no public context-labeled dog set yet -> collected from app users later
+
+# Train/val/test split strategy (no individual animal or source recording appears in two splits)
+splits:
+  seed: 42
+  ratios: {train: 0.70, val: 0.15, test: 0.15}
+  esc50_folds: {train: [1, 2, 3], val: [4], test: [5]}
+  urbansound8k_folds: {train: [1, 2, 3, 4, 5, 6, 7, 8], val: [9], test: [10]}
