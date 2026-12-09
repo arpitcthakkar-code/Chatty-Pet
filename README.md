@@ -36,6 +36,7 @@ configs/labels.yaml      label taxonomy (animal / sound_type / context) + split 
 src/chattypet/audio.py   audio cleanup shared by training AND the future API
 src/chattypet/paths.py   paths + config loader
 src/chattypet/embeddings.py  pretrained AST encoder (shared by training and the API)
+src/chattypet/acoustic.py    explainable measurements: pitch, loudness, duration, MFCCs
 scripts/                 download -> manifest -> preprocess -> embeddings -> train -> predict
 data/                    (git-ignored) raw downloads, processed clips, manifests
 models/                  (git-ignored) trained model files
@@ -62,6 +63,9 @@ of train/val/test, so test scores reflect pets and recordings the model has neve
 ## Roadmap
 1. ✅ Project setup + data pipeline
 2. 🔄 Train Model 1 (dog / cat / other): first version trained; retraining with UrbanSound8K dog barks
-3. Train Model 2 (cat context)
+3. ✅ Train Model 2 (cat context: food / brushing / isolation), `scripts/train_model2.py`.
+   Test on 6 unseen cats, chance = 33%: **53%** balanced accuracy on a pet's first recordings,
+   **61%** with per-cat calibration (compares each meow with that cat's own average voice).
+   Small test set, so treat these as rough estimates. More user-tagged data is the main lever.
 4. Serve via API (FastAPI): upload audio → prediction + confidence
 5. App: record, results, mood history, user tagging (data flywheel)
