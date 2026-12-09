@@ -29,6 +29,29 @@ regression on top. Predictions under 60% confidence are reported as "not sure".
 
 Optional: `--urbansound` on the download step adds about 1,000 dog barks (6 GB).
 
+## API
+
+```bash
+uv run uvicorn chattypet.api:app --reload    # http://127.0.0.1:8000/docs
+uv run pytest                                # end-to-end tests on held-out clips
+```
+
+| Endpoint | What it does |
+|---|---|
+| `POST /v1/analyze` | upload a recording (+ optional `pet_id`, `save_audio`) → animal, cat situation, confidence, acoustics |
+| `POST /v1/feedback` | owner tags what really happened → training data for the next model |
+| `GET /v1/pets/{pet_id}` | voice-profile status (calibrated after 5 confident cat recordings) |
+| `GET /health` | status + counts |
+
+- Results under 60% confidence are flagged `not_sure`; the app should say so rather than guess.
+- With a `pet_id`, each confident cat recording updates that pet's average voice. After 5 recordings the
+  calibrated Model 2 is used (61% vs 53% on test cats).
+- Stores fingerprints (cannot be turned back into audio) and results in SQLite (`data/app/`). Raw audio is
+  kept **only** when `save_audio=true`, i.e. the owner opted in.
+- Accepts WAV, MP3, FLAC and OGG. M4A (iPhone) and WebM (Chrome recorder) need `ffmpeg` on the server.
+- About 0.2 s per clip on an Apple M4.
+- Not production-ready yet: no auth or rate limiting; SQLite is single-server.
+
 ## Project layout
 
 ```
@@ -37,6 +60,10 @@ src/chattypet/audio.py   audio cleanup shared by training AND the future API
 src/chattypet/paths.py   paths + config loader
 src/chattypet/embeddings.py  pretrained AST encoder (shared by training and the API)
 src/chattypet/acoustic.py    explainable measurements: pitch, loudness, duration, MFCCs
+src/chattypet/inference.py   runs both models on a clip (+ pet calibration)
+src/chattypet/store.py       SQLite: pet voice profiles, analyses, feedback
+src/chattypet/api.py         FastAPI app
+tests/                   end-to-end API tests
 scripts/                 download -> manifest -> preprocess -> embeddings -> train -> predict
 data/                    (git-ignored) raw downloads, processed clips, manifests
 models/                  (git-ignored) trained model files
@@ -67,5 +94,5 @@ of train/val/test, so test scores reflect pets and recordings the model has neve
    Test on 6 unseen cats, chance = 33%: **53%** balanced accuracy on a pet's first recordings,
    **61%** with per-cat calibration (compares each meow with that cat's own average voice).
    Small test set, so treat these as rough estimates. More user-tagged data is the main lever.
-4. Serve via API (FastAPI): upload audio → prediction + confidence
+4. ✅ Serve via API (FastAPI): upload audio → prediction + confidence, pet profiles, feedback
 5. App: record, results, mood history, user tagging (data flywheel)
