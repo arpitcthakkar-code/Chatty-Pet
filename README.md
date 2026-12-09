@@ -17,7 +17,15 @@ uv sync
 uv run python scripts/download_data.py        # CatMeows + ESC-50 (~620 MB)
 uv run python scripts/build_manifest.py       # -> data/manifest.csv (labels + splits)
 uv run python scripts/preprocess.py           # -> data/processed/ (16 kHz mono, trimmed)
+uv run python scripts/extract_embeddings.py   # -> data/embeddings/ast.npz (AST fingerprints)
+uv run python scripts/train_model1.py         # -> models/model1_animal.joblib + metrics
+uv run python scripts/predict.py my_pet.wav   # try it on your own recording
 ```
+
+Model 1 uses a frozen, pretrained [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593)
+encoder (AudioSet, BSD-3-Clause) that turns each clip into a 768-number fingerprint, plus a small logistic
+regression on top. Predictions under 60% confidence are reported as "not sure".
+`.m4a` input needs ffmpeg (`brew install ffmpeg`).
 
 Optional: `--urbansound` on the download step adds about 1,000 dog barks (6 GB).
 
@@ -27,7 +35,8 @@ Optional: `--urbansound` on the download step adds about 1,000 dog barks (6 GB).
 configs/labels.yaml      label taxonomy (animal / sound_type / context) + split rules
 src/chattypet/audio.py   audio cleanup shared by training AND the future API
 src/chattypet/paths.py   paths + config loader
-scripts/                 download -> manifest -> preprocess (-> train, next steps)
+src/chattypet/embeddings.py  pretrained AST encoder (shared by training and the API)
+scripts/                 download -> manifest -> preprocess -> embeddings -> train -> predict
 data/                    (git-ignored) raw downloads, processed clips, manifests
 models/                  (git-ignored) trained model files
 ```
@@ -52,7 +61,7 @@ of train/val/test, so test scores reflect pets and recordings the model has neve
 
 ## Roadmap
 1. ✅ Project setup + data pipeline
-2. Train Model 1 (sound type) with pretrained audio embeddings + small classifier
+2. 🔄 Train Model 1 (dog / cat / other): first version trained; retraining with UrbanSound8K dog barks
 3. Train Model 2 (cat context)
 4. Serve via API (FastAPI): upload audio → prediction + confidence
 5. App: record, results, mood history, user tagging (data flywheel)
